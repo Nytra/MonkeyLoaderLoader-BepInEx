@@ -6,15 +6,33 @@ using System.Runtime.Loader;
 
 namespace MonkeyLoaderLoader.BepInEx;
 
+static class LoadedAssemblyLookup
+{
+	public static Assembly? Find(string assemblyPath)
+	{
+		string name;
+		try
+		{
+			name = AssemblyName.GetAssemblyName(assemblyPath).Name ?? Path.GetFileNameWithoutExtension(assemblyPath);
+		}
+		catch
+		{
+			name = Path.GetFileNameWithoutExtension(assemblyPath);
+		}
+
+		return AppDomain.CurrentDomain.GetAssemblies().FirstOrDefault(a =>
+			a.Location == assemblyPath ||
+			string.Equals(a.GetName().Name, name, StringComparison.Ordinal));
+	}
+}
+
 class MonkeyLoaderPatch
 {
 	// Makes MonkeyLoader check the AppDomain for already loaded assemblies
 
 	public static bool Prefix(string assemblyPath, ref Assembly __result)
 	{
-		var name = Path.GetFileNameWithoutExtension(assemblyPath);
-
-		var asm = AppDomain.CurrentDomain.GetAssemblies().FirstOrDefault(a => a.Location == assemblyPath || a.GetName().Name == name);
+		var asm = LoadedAssemblyLookup.Find(assemblyPath);
 		if (asm != null)
 		{
 			__result = asm;
@@ -41,8 +59,7 @@ class MonkeyLoaderWrapperPatch
 
 	private static Assembly LoadFromAssemblyPath(AssemblyLoadContext alc, string assemblyPath)
 	{
-		var name = Path.GetFileNameWithoutExtension(assemblyPath);
-		var asm = AppDomain.CurrentDomain.GetAssemblies().FirstOrDefault(a => a.Location == assemblyPath || a.GetName().Name == name);
+		var asm = LoadedAssemblyLookup.Find(assemblyPath);
 		if (asm != null)
 		{
 			return asm;
@@ -97,12 +114,10 @@ class MonkeyLoaderLoader
 	private static void PreloadAssemblies()
 	{
 		_monkeyLoaderWrapperAsm = LoadFromBepInExContext(_monkeyLoaderWrapperPath.FullName);
-		var loadedAssemblies = AppDomain.CurrentDomain.GetAssemblies();
 		foreach (var file in Directory.GetFiles("MonkeyLoader").Where(f => f.EndsWith(".dll")))
 		{
-			var name = Path.GetFileNameWithoutExtension(file);
-			if (loadedAssemblies.Any(a => a.GetName().Name == name)) continue;
-			Plugin.Log!.LogDebug($"Preloading: {name}");
+			if (LoadedAssemblyLookup.Find(file) is not null) continue;
+			Plugin.Log!.LogDebug($"Preloading: {Path.GetFileNameWithoutExtension(file)}");
 			LoadFromBepInExContext(file);
 		}
 
