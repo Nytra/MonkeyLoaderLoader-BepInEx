@@ -3,7 +3,7 @@
   <PropertyGroup>
     <Version>1.0.5</Version>
     <Authors>Nytra</Authors>
-    <TargetFramework>net10.0</TargetFramework>
+    <TargetFramework>net11.0</TargetFramework>
     <RepositoryUrl>https://github.com/Nytra/MonkeyLoaderLoader-BepInEx</RepositoryUrl>
     <PackageId>Nytra.MonkeyLoaderLoader</PackageId>
     <Product>MonkeyLoaderLoader</Product>
@@ -29,6 +29,9 @@
   <!-- Modding dependencies -->
   <ItemGroup>
     <PackageReference Include="BepInEx.NET.CoreCLR" Version="6.0.0-be.*" IncludeAssets="compile" />
+    <!-- Temporary: BepInEx.NET.CoreCLR 6.0.0-be.* depends on HarmonyX 2.16.1, which pulls MonoMod.RuntimeDetour 25.3.4. -->
+    <!-- Remove this when BepisLoader updates its HarmonyX package dependency to MonoMod 25.4 or newer. -->
+    <PackageReference Include="MonoMod.RuntimeDetour" Version="25.4.0-prerelease.3" />
     <PackageReference Include="BepInEx.ResonitePluginInfoProps" Version="3.*" />
     <PackageReference Include="MonkeyLoader" Version="0.29.0" />
     <PackageReference Include="ResoniteModding.BepInExResoniteShim" Version="0.9.3" />
