@@ -151,7 +151,12 @@ class MonkeyLoaderLoader
 		{
 			var targetType = _monkeyLoaderWrapperAsm!.EntryPoint!.DeclaringType;
 			var targetMethod = AccessTools.GetDeclaredMethods(targetType).FirstOrDefault(m => m.ReturnType == typeof(Task) && m.Name == "Main");
-			harmony.Patch(AccessTools.AsyncMoveNext(targetMethod), transpiler: new(MonkeyLoaderWrapperPatch.Transpiler));
+			if (targetMethod is null)
+				throw new InvalidOperationException($"Could not find the async Main method in {targetType}");
+
+			// Classic async methods keep their body in MoveNext; runtime-async methods keep it in Main.
+			var patchTarget = AccessTools.AsyncMoveNext(targetMethod) ?? targetMethod;
+			harmony.Patch(patchTarget, transpiler: new(MonkeyLoaderWrapperPatch.Transpiler));
 
 			var loadStrategyType = AccessTools.TypeByName("MonkeyLoader.AssemblyLoadContextLoadStrategy");
 			var targetMethod2 = AccessTools.Method(loadStrategyType, "LoadFile");
